@@ -240,8 +240,22 @@ echo INSTALL_OK
 '''
 
 
-def install_device(serial, remote_script):
-    rc, out = adb("-s", serial, "shell", remote_script, timeout=600)
+def install_device(serial, remote_script, live=False):
+    if live:
+        # Streaming: tampilkan output device secara real-time (untuk 1 device / serial-mode).
+        proc = subprocess.Popen(
+            ["adb", "-s", serial, "shell", remote_script],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,
+        )
+        lines = []
+        for line in proc.stdout:
+            line = line.rstrip("\n")
+            lines.append(line)
+            print(f"  {_c(C.CY, serial)} | {line}")
+        proc.wait()
+        out = "\n".join(lines)
+    else:
+        _, out = adb("-s", serial, "shell", remote_script, timeout=600)
     success = "INSTALL_OK" in out
     return serial, success, out.strip()
 
@@ -255,7 +269,11 @@ def diagnose(out):
         warn("  Gagal buat install session (pm install-create).")
     if "WRITE_FAIL" in out:
         warn("  Gagal menulis apk ke session.")
-    if "COMMIT_FAIL" in out:
+    if "NO_MATCHING_ABIS" in out or "res=-113" in out:
+        warn("  ABI MISMATCH: APK ini hanya berisi native lib x86_64, tapi device ini")
+        warn("  kemungkinan arm64-v8a. Butuh split_config.arm64_v8a.apk + lib/arm64-v8a/.")
+        warn("  Tidak bisa diperbaiki lewat script; sediakan APK arm64 di repo.")
+    elif "COMMIT_FAIL" in out:
         warn("  Commit gagal (signature/versi bentrok? coba -r).")
 
 
@@ -297,20 +315,29 @@ def main():
         task = lambda d: install_host(d, local_paths, args.reinstall)
     else:
         remote_script = build_remote_script(args.reinstall)
-        task = lambda d: install_device(d, remote_script)
 
     # jalankan
     results = []
-    if not args.serial_mode and len(targets) > 1:
+    run_live = args.serial_mode or len(targets) == 1
+    if not run_live:
         info(f"Menjalankan paralel (maks {args.jobs} device)...")
+        info("Output live dimatikan saat paralel; hasil muncul per device setelah selesai.")
+        if args.mode == "host":
+            task = lambda d: install_host(d, local_paths, args.reinstall)
+        else:
+            task = lambda d: install_device(d, remote_script)
         with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as ex:
             futs = {ex.submit(task, d): d for d in targets}
             for fut in concurrent.futures.as_completed(futs):
                 results.append(fut.result())
     else:
+        # 1 device / serial-mode: tampilkan progres live supaya tidak terlihat "diam".
         for d in targets:
-            info(f"Task di {d} ...")
-            results.append(task(d))
+            info(f"Task di {d} (progres live di bawah)...")
+            if args.mode == "host":
+                results.append(install_host(d, local_paths, args.reinstall))
+            else:
+                results.append(install_device(d, remote_script, live=True))
 
     # laporan
     print("\n" + "=" * 39)
