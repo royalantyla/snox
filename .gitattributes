@@ -1,0 +1,11 @@
+# Paksa shell script selalu LF supaya bisa dieksekusi di Linux/macOS/Termux
+*.sh text eol=lf
+
+# PowerShell dan file teks lain boleh ikut auto
+*.ps1 text
+*.md text
+
+# APK dan library native = binary, jangan diutak-atik line ending
+*.apk binary
+*.so  binary
+*.dm  binary
