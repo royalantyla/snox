@@ -1,0 +1,8 @@
+# Daftar device network untuk adb connect.
+# Satu device per baris, format IP:PORT (port ADB TCP biasanya 5555).
+# Baris diawali '#' diabaikan.
+#
+# Contoh:
+# 192.168.1.50:5555
+# 192.168.1.51:5555
+# 192.168.1.52:5555
