@@ -9,9 +9,50 @@ Ada **dua pendekatan**, pilih sesuai kebutuhan:
 | **Opsi B** `device_download_install.*` | **Tiap device** download sendiri dari GitHub | `pm install-create/write/commit` | Ya |
 
 File:
+- **`install_multiapk.py`** — **versi Python (rekomendasi)**, lintas OS, mencakup KEDUA mode dalam satu file.
 - `install_multiapk.ps1` / `.sh` — **Opsi A** (host download).
 - `device_download_install.ps1` / `.sh` — **Opsi B** (device download sendiri + menu pilih device).
 - `devices.txt` — daftar device network (opsional).
+
+---
+
+## Versi Python (rekomendasi) — `install_multiapk.py`
+
+Satu script untuk semua: mencakup kedua mode + menu pilih device, jalan di Windows/Linux/macOS/Termux
+(butuh `python3` dan `adb`). Tidak perlu dependency eksternal (pakai `urllib` bawaan).
+
+```bash
+# Mode device (default): tiap device download sendiri, menu pilih device
+python install_multiapk.py
+
+# Semua device, reinstall (keep data)
+python install_multiapk.py --devices all -r
+
+# Hanya device tertentu
+python install_multiapk.py --devices "192.168.1.50:5555,emulator-5554"
+
+# Mode host: host download sekali lalu adb install-multiple ke tiap device
+python install_multiapk.py --mode host --devices all
+
+# Connect network dulu dari devices.txt, lalu menu pilih
+python install_multiapk.py --devices-file devices.txt
+
+# Serial (satu per satu) atau atur paralel
+python install_multiapk.py -s
+python install_multiapk.py -j 4
+```
+
+Opsi lengkap: `python install_multiapk.py --help`.
+
+| Opsi | Fungsi |
+|------|--------|
+| `--mode device\|host` | `device` (default) tiap device download sendiri; `host` host download lalu install-multiple |
+| `--devices all\|"s1,s2"` | pilih device tanpa menu |
+| `--devices-file FILE` | connect device network (IP:PORT per baris) dulu |
+| `-r, --reinstall` | reinstall / keep data |
+| `-j, --jobs N` | maks install paralel (default 8) |
+| `-s, --serial-mode` | jalankan satu per satu |
+| `--force-download` | [mode host] paksa download ulang |
 
 ---
 
